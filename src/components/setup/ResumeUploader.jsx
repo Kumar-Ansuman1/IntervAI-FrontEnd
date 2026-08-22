@@ -1,4 +1,4 @@
-import { FileCheck2, FileText, UploadCloud, X } from "lucide-react";
+import { ArrowRight, FileCheck2, FileText, UploadCloud, X } from "lucide-react";
 import { useRef, useState } from "react";
 
 import Alert from "../common/Alert";
@@ -16,14 +16,20 @@ export default function ResumeUploader({ onUpload, loading }) {
     setError("");
 
     if (!candidateFile) return;
-    if (candidateFile.type !== "application/pdf" && !candidateFile.name.toLowerCase().endsWith(".pdf")) {
-      setError("Only PDF résumés are currently supported.");
+
+    if (
+      candidateFile.type !== "application/pdf" &&
+      !candidateFile.name.toLowerCase().endsWith(".pdf")
+    ) {
+      setError("Only PDF resumes are currently supported.");
       return;
     }
+
     if (candidateFile.size === 0) {
       setError("The selected PDF is empty.");
       return;
     }
+
     if (candidateFile.size > MAX_FILE_SIZE) {
       setError("Please select a PDF smaller than 10 MB.");
       return;
@@ -39,10 +45,12 @@ export default function ResumeUploader({ onUpload, loading }) {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div
-        className={`relative rounded-2xl border-2 border-dashed p-6 text-center transition sm:p-8 ${
-          dragging ? "border-brand bg-brand-soft/70" : "border-line bg-canvas/60 hover:border-brand/50"
+        className={`relative rounded-2xl border border-dashed px-5 py-9 text-center transition sm:px-7 sm:py-11 ${
+          dragging
+            ? "border-brand bg-brand-soft/75"
+            : "border-line bg-canvas/55 hover:border-brand/55 hover:bg-brand-soft/25"
         }`}
         onDragEnter={(event) => {
           event.preventDefault();
@@ -58,35 +66,42 @@ export default function ResumeUploader({ onUpload, loading }) {
           accept="application/pdf,.pdf"
           className="sr-only"
           onChange={(event) => validateAndSetFile(event.target.files?.[0])}
-          aria-label="Choose résumé PDF"
+          aria-label="Choose resume PDF"
           disabled={loading}
         />
 
         {file ? (
           <div className="flex flex-col items-center">
-            <span className="grid size-14 place-items-center rounded-2xl bg-brand-soft text-brand">
-              <FileCheck2 size={27} aria-hidden="true" />
+            <span className="grid size-15 place-items-center rounded-2xl border border-emerald-400/25 bg-emerald-400/10 text-emerald-300">
+              <FileCheck2 size={29} aria-hidden="true" />
             </span>
-            <p className="mt-4 max-w-full truncate font-extrabold text-ink">{file.name}</p>
-            <p className="mt-1 text-sm text-muted">{(file.size / 1024 / 1024).toFixed(2)} MB · PDF ready to process</p>
+            <p className="mt-4 max-w-full truncate text-sm font-extrabold text-ink">{file.name}</p>
+            <p className="mt-1.5 text-xs text-muted">
+              {(file.size / 1024 / 1024).toFixed(2)} MB · Ready to personalize your interview
+            </p>
             <button
               type="button"
               onClick={() => setFile(null)}
-              className="button-ghost mt-3 min-h-9 px-3 py-1.5 text-sm"
+              className="button-ghost mt-3 min-h-9 px-3 py-1.5 text-xs"
               disabled={loading}
             >
-              <X size={15} aria-hidden="true" /> Remove
+              <X size={14} aria-hidden="true" /> Remove file
             </button>
           </div>
         ) : (
           <div className="flex flex-col items-center">
-            <span className="grid size-14 place-items-center rounded-2xl bg-brand-soft text-brand">
-              <UploadCloud size={28} aria-hidden="true" />
+            <span className="grid size-15 place-items-center rounded-2xl border border-brand/30 bg-brand-soft text-brand">
+              <UploadCloud size={29} aria-hidden="true" />
             </span>
-            <p className="mt-4 font-extrabold text-ink">Drop your résumé here</p>
-            <p className="mt-1 text-sm text-muted">or choose a PDF up to 10 MB</p>
-            <button type="button" onClick={() => fileInputRef.current?.click()} className="button-secondary mt-4" disabled={loading}>
-              <FileText size={17} aria-hidden="true" /> Browse files
+            <p className="mt-5 text-sm font-extrabold text-ink">Drop your resume here</p>
+            <p className="mt-1.5 text-xs text-muted">PDF format · Up to 10 MB</p>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="button-secondary mt-5 min-h-10 text-xs"
+              disabled={loading}
+            >
+              <FileText size={16} aria-hidden="true" /> Choose a PDF
             </button>
           </div>
         )}
@@ -98,14 +113,18 @@ export default function ResumeUploader({ onUpload, loading }) {
         type="button"
         className="button-primary w-full"
         loading={loading}
-        loadingText="Extracting profile…"
+        loadingText="Finding your skills…"
         disabled={!file}
         onClick={() => onUpload(file)}
       >
-        Extract candidate profile
+        Analyze my resume <ArrowRight size={17} aria-hidden="true" />
       </LoadingButton>
 
-      {loading && <p className="text-center text-xs leading-5 text-muted">This can take up to a minute while the résumé is securely analyzed.</p>}
+      {loading && (
+        <p className="text-center text-xs leading-5 text-muted">
+          Your resume is being analyzed to identify skills, projects, and experience.
+        </p>
+      )}
     </div>
   );
 }

@@ -4,7 +4,7 @@ export default function LoadingButton({ loading, loadingText, children, classNam
   return (
     <button className={className} disabled={disabled || loading} {...props}>
       {loading && <LoaderCircle className="animate-spin" size={18} aria-hidden="true" />}
-      <span>{loading ? loadingText : children}</span>
+      <span className="inline-flex items-center gap-2">{loading ? loadingText : children}</span>
     </button>
   );
 }

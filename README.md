@@ -1,149 +1,166 @@
 # IntervAI Frontend
 
-A responsive React interface for the adaptive IntervAI technical interview platform. It replaces the original Streamlit experience while keeping resume parsing, interview orchestration, scoring, speech generation, and transcription in the existing FastAPI backend.
+An interview-focused React interface for the [IntervAI backend](https://github.com/Kumar-Ansuman1/IntervAI). Upload a resume, select the skills you want to practice, answer adaptive technical questions by voice or text, and review a detailed performance debrief.
 
-## Features
+## The experience
 
-- PDF résumé upload with client-side file validation
-- Candidate profile review and technical skill selection
-- Configurable total and per-skill question limits
-- One-question-at-a-time adaptive interview flow
-- Text-to-Speech question playback
-- Browser microphone recording, local playback, and Speech-to-Text transcription
-- Editable answer drafts preserved between React renders and routes
-- Per-answer analysis across correctness, completeness, clarity, and practical understanding
-- Adaptive decision feedback and submitted-answer history
-- Final score dashboard with dimension averages, strengths, growth areas, and misconceptions
-- Responsive and accessible interaction states
+### 1. Prepare your interview
+
+- Upload a PDF resume with drag-and-drop or the file picker.
+- Review your extracted name, skills, projects, and experience.
+- Choose which technical skills the interview should cover.
+- Configure the maximum question count and questions per skill.
+
+### 2. Answer adaptive questions
+
+- See one resume-aware technical question at a time.
+- Listen to generated question audio through the existing TTS endpoint.
+- Record your answer directly in the browser and review the recording locally.
+- Create an editable transcript through the existing STT endpoint.
+- Type or edit your response before submitting it.
+- Follow the live progress indicator, current skill, answer history, and per-answer analysis.
+
+### 3. Understand your results
+
+- Review an overall score calculated from the actual evaluated responses.
+- Compare correctness, completeness, clarity, and practical understanding.
+- See skill-by-skill averages, identified strengths, missing concepts, and misconceptions.
+- Expand every submitted question to inspect the answer, feedback, and adaptive decision.
+- Print the debrief or start another interview without uploading your resume again.
 
 ## Tech stack
 
-- React 19
-- Vite 8
+- React 19 and Vite
 - React Router
 - Tailwind CSS 4
 - Axios
-- Lucide React
+- Lucide React icons
+- Browser MediaRecorder API
 
-## Project structure
+## Run locally
 
-```text
-src/
-├── components/
-│   ├── common/
-│   ├── interview/
-│   ├── layout/
-│   └── setup/
-├── context/
-│   └── InterviewContext.jsx
-├── hooks/
-│   └── useAudioRecorder.js
-├── pages/
-│   ├── InterviewPage.jsx
-│   ├── ResultsPage.jsx
-│   └── SetupPage.jsx
-├── services/
-│   └── api.js
-├── utils/
-│   └── score.js
-├── App.jsx
-├── index.css
-└── main.jsx
+Install the dependencies:
+
+```bash
+npm install
 ```
 
-## Requirements
+Create your local environment file:
 
-- Node.js 20.19+ or 22.12+
-- npm
-- The `IntervAI` FastAPI backend running separately
-- A configured `GOOGLE_API_KEY` in the backend repository
+```bash
+cp .env.example .env
+```
 
-## Local setup
+On Windows Command Prompt, use:
 
-1. Install frontend dependencies:
+```bat
+copy .env.example .env
+```
 
-   ```bash
-   npm install
-   ```
+Set the URL of your separately running FastAPI backend:
 
-2. Copy the example environment file:
+```env
+VITE_API_BASE_URL=http://127.0.0.1:8000
+```
 
-   ```bash
-   cp .env.example .env
-   ```
+Start the frontend:
 
-3. Set the backend URL in `.env`:
+```bash
+npm run dev
+```
 
-   ```env
-   VITE_API_BASE_URL=http://127.0.0.1:8000
-   ```
+Open the URL printed by Vite, usually `http://localhost:5173`.
 
-4. Start the React development server:
-
-   ```bash
-   npm run dev
-   ```
-
-5. Open the local URL printed by Vite, normally `http://localhost:5173`.
-
-In the separate `IntervAI` repository, run the API from its root directory:
+In the separate `IntervAI` backend repository, start FastAPI from the repository root:
 
 ```bash
 uvicorn backend.app.main:app --reload
 ```
 
-## Environment variables
+## Backend changes required for browser support
 
-| Variable | Required | Description |
-| --- | --- | --- |
-| `VITE_API_BASE_URL` | Yes | Base URL of the FastAPI backend, without a trailing slash |
+The existing interview, resume, speech-to-text, and text-to-speech API contracts already match this frontend. However, the current backend needs two small browser-compatibility changes in `backend/app/main.py`:
 
-Only variables prefixed with `VITE_` are exposed to browser code. Never place API keys or backend secrets in this frontend environment file.
+1. Allow the React development and deployment origins with `CORSMiddleware`.
+2. Serve generated question audio from `temp/audio` using `StaticFiles`.
+
+Update the backend application factory to include:
+
+```python
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(title="IntervAI API")
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            # Add your deployed frontend URL here.
+        ],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    audio_directory = Path("temp/audio")
+    audio_directory.mkdir(parents=True, exist_ok=True)
+    app.mount("/temp/audio", StaticFiles(directory=audio_directory), name="audio")
+
+    app.include_router(api_router)
+    instrument_fastapi(app)
+    return app
+```
+
+Keep the existing `configure_observability()` call, `api_router` import, observability imports, and final `app = create_app()` assignment already present in that file.
+
+With this mount, a TTS response such as:
+
+```json
+{
+  "audio_path": "temp/audio/question-1.wav"
+}
+```
+
+becomes playable at:
+
+```text
+http://127.0.0.1:8000/temp/audio/question-1.wav
+```
 
 ## API integration
 
-The frontend uses the current adaptive API from the `IntervAI` repository:
-
-| Method | Endpoint | Frontend use |
+| Method | Endpoint | Purpose |
 | --- | --- | --- |
-| `POST` | `/upload-resume` | Upload a PDF through multipart field `file` |
-| `POST` | `/adaptive-interview/start` | Create an interview and receive the first question |
-| `POST` | `/adaptive-interview/answer` | Submit one answer and receive analysis plus the next adaptive question |
-| `POST` | `/adaptive-interview/finish` | Manually finish an interview |
+| `POST` | `/upload-resume` | Upload a PDF using multipart field `file` |
+| `POST` | `/adaptive-interview/start` | Start an interview and receive its first question |
+| `POST` | `/adaptive-interview/answer` | Submit an answer and receive analysis plus the next question |
+| `POST` | `/adaptive-interview/finish` | Finish the current interview early |
 | `GET` | `/adaptive-interview/{interview_id}` | Retrieve backend interview state |
-| `POST` | `/text-to-speech` | Generate question audio |
-| `POST` | `/speech-to-text` | Upload recording through multipart field `audio` |
+| `POST` | `/text-to-speech` | Generate audio for the current question |
+| `POST` | `/speech-to-text` | Transcribe a recording uploaded through multipart field `audio` |
 
-Request timeouts follow the previous Streamlit client: 60 seconds for résumé parsing, 90 seconds for interview start and TTS, 120 seconds for answer analysis and transcription, and 30 seconds for manual completion.
+No LLM provider credentials belong in this repository. Keep `GOOGLE_API_KEY`, `GROQ_API_KEY`, model configuration, and Logfire settings in the backend environment only.
 
-## Required backend browser compatibility
-
-The current FastAPI application needs two small changes before every browser feature can work end to end:
-
-1. Add FastAPI `CORSMiddleware` allowing the frontend development and production origins.
-2. Expose the generated TTS output directory over HTTP. The current endpoint returns a server-local path such as `temp/audio/question-1.wav`; a browser cannot read that filesystem path unless FastAPI mounts the directory or the endpoint streams the WAV response.
-
-The React client resolves relative `audio_path` values against `VITE_API_BASE_URL`, so mounting `temp/audio` at `/temp/audio` is compatible with the current response shape.
-
-## Scripts
+## Commands
 
 ```bash
-npm run dev      # start the development server
-npm run lint     # run ESLint
-npm run build    # create a production build in dist/
-npm run preview  # serve the production build locally
-```
-
-## State behavior
-
-Interview state is stored in React context and mirrored to browser `sessionStorage`. This preserves the current question, editable draft, and local score history during route changes or a refresh in the same tab. The backend currently uses an in-memory LangGraph checkpointer, so restarting the backend still invalidates active interview IDs.
-
-Submitted answers are intentionally read-only. Each submitted answer changes the backend workflow and generates the next adaptive question, so a traditional Previous/Next editor would conflict with the API contract. Previous submitted turns remain visible in the interview sidebar and final results page.
-
-## Production build
-
-```bash
+npm run dev
+npm run lint
 npm run build
+npm run preview
 ```
 
-Deploy the generated `dist/` directory to a static host, configure SPA fallback routing to `index.html`, set `VITE_API_BASE_URL` at build time, and allow the deployed frontend origin in the backend CORS configuration.
+## Deployment notes
+
+- Set `VITE_API_BASE_URL` to your deployed FastAPI URL before building.
+- Add the deployed frontend origin to the backend CORS allowlist.
+- Configure your static host to rewrite unknown routes to `index.html` so `/interview` and `/results` work on refresh.
+- Browser microphone access requires HTTPS in production; `localhost` is allowed for development.
+- Interview state is mirrored to `sessionStorage`, but restarting the backend can still invalidate active interview IDs if its workflow storage remains in-memory.

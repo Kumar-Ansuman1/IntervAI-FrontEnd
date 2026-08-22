@@ -1,20 +1,43 @@
-import { ArrowRight, BrainCircuit, Gauge, ShieldCheck, SlidersHorizontal, Sparkles } from "lucide-react";
+import {
+  ArrowRight,
+  AudioLines,
+  BrainCircuit,
+  Gauge,
+  LockKeyhole,
+  Mic2,
+  SlidersHorizontal,
+  Sparkles,
+  Target,
+} from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import Alert from "../components/common/Alert";
 import LoadingButton from "../components/common/LoadingButton";
-import PageHeading from "../components/common/PageHeading";
 import ProfileReview from "../components/setup/ProfileReview";
 import ResumeUploader from "../components/setup/ResumeUploader";
 import { useInterview } from "../context/InterviewContext";
 import { startInterview, uploadResume } from "../services/api";
 
-const featureItems = [
-  { icon: BrainCircuit, label: "Adaptive questions", detail: "Difficulty changes with every response." },
-  { icon: Gauge, label: "Evidence-led scoring", detail: "Four technical dimensions per answer." },
-  { icon: ShieldCheck, label: "Candidate control", detail: "Review every transcript before submitting." },
+const features = [
+  {
+    icon: BrainCircuit,
+    title: "Questions that adapt",
+    description: "Each answer shapes the next question, topic, and difficulty.",
+  },
+  {
+    icon: Mic2,
+    title: "Speak naturally",
+    description: "Listen to the question, record a response, and edit its transcript.",
+  },
+  {
+    icon: Gauge,
+    title: "Feedback you can use",
+    description: "See correctness, clarity, completeness, and practical understanding.",
+  },
 ];
+
+const sampleWave = [22, 38, 18, 52, 34, 60, 28, 72, 48, 82, 58, 70, 32, 55, 24, 40, 20];
 
 export default function SetupPage() {
   const navigate = useNavigate();
@@ -26,6 +49,7 @@ export default function SetupPage() {
   const handleUpload = async (file) => {
     setError("");
     setUploading(true);
+
     try {
       const resumeData = await uploadResume(file);
       interview.setResumeProfile(resumeData);
@@ -44,12 +68,14 @@ export default function SetupPage() {
       setError("Enter the candidate name before starting the interview.");
       return;
     }
+
     if (!interview.selectedSkills.length) {
       setError("Select at least one technical skill to evaluate.");
       return;
     }
 
     setStarting(true);
+
     try {
       const result = await startInterview({
         candidate_name: candidateName,
@@ -57,6 +83,7 @@ export default function SetupPage() {
         maximum_questions: Number(interview.maximumQuestions),
         maximum_questions_per_skill: Number(interview.maximumQuestionsPerSkill),
       });
+
       interview.updateState({ candidateName });
       interview.beginInterview(result);
       navigate(result.interview_finished ? "/results" : "/interview");
@@ -71,137 +98,200 @@ export default function SetupPage() {
   const completedInterview = interview.interviewStarted && interview.interviewFinished;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-      <PageHeading
-        eyebrow="AI-powered technical assessment"
-        title="An interview that listens, learns, and adapts."
-        description="Upload a résumé, choose the skills that matter, and run a focused technical interview shaped by each candidate response."
-      />
-
-      {(activeInterview || completedInterview) && (
-        <div className="mx-auto mb-6 max-w-5xl">
-          <Alert variant="info">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <span>{activeInterview ? "An interview is currently in progress." : "Your latest interview results are ready."}</span>
-              <button
-                type="button"
-                className="button-secondary min-h-9 shrink-0 px-3 py-1.5 text-xs"
-                onClick={() => navigate(activeInterview ? "/interview" : "/results")}
-              >
-                {activeInterview ? "Continue interview" : "View results"} <ArrowRight size={14} aria-hidden="true" />
-              </button>
-            </div>
-          </Alert>
-        </div>
-      )}
-
-      <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[0.78fr_1.22fr]">
-        <aside className="panel overflow-hidden p-6 sm:p-7">
-          <div className="mb-7">
-            <span className="grid size-11 place-items-center rounded-xl bg-accent-soft text-accent">
-              <Sparkles size={21} aria-hidden="true" />
-            </span>
-            <h2 className="mt-5 text-2xl font-black tracking-[-0.035em] text-ink">What to expect</h2>
-            <p className="mt-2 text-sm leading-6 text-muted">IntervAI keeps the experience structured while the question path remains unique to the candidate.</p>
+    <div className="mx-auto max-w-7xl px-4 pb-16 pt-12 sm:px-6 sm:pt-18 lg:px-8 lg:pt-22">
+      <div className="grid items-start gap-12 lg:grid-cols-[1fr_0.94fr] lg:gap-16">
+        <section className="animate-rise lg:sticky lg:top-28" aria-labelledby="welcome-heading">
+          <div className="inline-flex items-center gap-2.5 rounded-full border border-brand/25 bg-brand-soft/70 px-3.5 py-2 text-xs font-bold text-brand-dark">
+            <Sparkles size={15} className="text-accent" aria-hidden="true" />
+            Resume-aware · Voice-enabled · Adaptive
           </div>
 
-          <div className="space-y-5">
-            {featureItems.map(({ icon: Icon, label, detail }, index) => (
-              <div key={label} className="flex gap-3">
-                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
+          <h1 id="welcome-heading" className="mt-7 max-w-xl text-5xl font-black leading-[1.04] tracking-[-0.075em] text-ink sm:text-6xl xl:text-7xl">
+            Your next interview,
+            <span className="gradient-text mt-1 block">less intimidating.</span>
+          </h1>
+
+          <p className="mt-5 max-w-lg text-base leading-8 text-muted sm:text-lg">
+            Upload your resume, speak through real technical questions, and understand
+            exactly where your answers can improve.
+          </p>
+
+          <div className="mt-9 grid gap-4">
+            {features.map(({ icon: Icon, title, description }) => (
+              <div key={title} className="flex items-start gap-4">
+                <span className="mt-0.5 grid size-10 shrink-0 place-items-center rounded-xl border border-line bg-surface text-brand">
                   <Icon size={18} aria-hidden="true" />
                 </span>
                 <div>
-                  <p className="text-sm font-extrabold text-ink">{String(index + 1).padStart(2, "0")} · {label}</p>
-                  <p className="mt-1 text-xs leading-5 text-muted">{detail}</p>
+                  <h2 className="text-sm font-extrabold text-ink">{title}</h2>
+                  <p className="mt-1 text-sm leading-6 text-muted">{description}</p>
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="mt-8 rounded-2xl bg-brand p-5 text-white">
-            <p className="text-xs font-bold tracking-[0.12em] text-white/65 uppercase">Before you begin</p>
-            <p className="mt-2 text-sm leading-6 text-white/90">Use a clear PDF résumé and allow microphone access if you want voice transcription.</p>
-          </div>
-        </aside>
-
-        <section className="panel p-6 sm:p-8" aria-labelledby="setup-heading">
-          <div className="mb-6 flex items-start gap-3 border-b border-line pb-5">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
-              {interview.resumeProcessed ? <SlidersHorizontal size={20} aria-hidden="true" /> : <span className="text-sm font-black">1</span>}
-            </span>
-            <div>
-              <h2 id="setup-heading" className="text-xl font-black tracking-tight text-ink">
-                {interview.resumeProcessed ? "Review and configure" : "Upload candidate résumé"}
-              </h2>
-              <p className="mt-1 text-sm text-muted">
-                {interview.resumeProcessed ? "Confirm the extracted profile and set interview limits." : "IntervAI currently accepts text-based PDF files."}
-              </p>
-            </div>
-          </div>
-
-          {error && <div className="mb-5"><Alert onDismiss={() => setError("")}>{error}</Alert></div>}
-
-          {!interview.resumeProcessed ? (
-            <ResumeUploader onUpload={handleUpload} loading={uploading} />
-          ) : (
-            <div className="space-y-7">
-              <ProfileReview
-                resumeData={interview.resumeData}
-                candidateName={interview.candidateName}
-                selectedSkills={interview.selectedSkills}
-                onNameChange={(candidateName) => interview.updateState({ candidateName })}
-                onSkillsChange={(selectedSkills) => interview.updateState({ selectedSkills })}
-                onReplaceResume={interview.clearEverything}
-              />
-
-              <div className="border-t border-line pt-6">
-                <div className="mb-4 flex items-center gap-2">
-                  <SlidersHorizontal size={18} className="text-brand" aria-hidden="true" />
-                  <h3 className="font-extrabold text-ink">Interview limits</h3>
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <label className="text-sm font-bold text-ink">
-                    Maximum total questions
-                    <input
-                      className="field mt-2"
-                      type="number"
-                      min="1"
-                      max="20"
-                      value={interview.maximumQuestions}
-                      onChange={(event) => interview.updateState({ maximumQuestions: Math.min(20, Math.max(1, Number(event.target.value))) })}
-                    />
-                    <span className="mt-1 block text-xs font-normal text-muted">Between 1 and 20</span>
-                  </label>
-                  <label className="text-sm font-bold text-ink">
-                    Maximum per skill
-                    <input
-                      className="field mt-2"
-                      type="number"
-                      min="1"
-                      max="10"
-                      value={interview.maximumQuestionsPerSkill}
-                      onChange={(event) => interview.updateState({ maximumQuestionsPerSkill: Math.min(10, Math.max(1, Number(event.target.value))) })}
-                    />
-                    <span className="mt-1 block text-xs font-normal text-muted">Between 1 and 10</span>
-                  </label>
-                </div>
+          <div className="panel panel-glow mt-10 hidden max-w-lg p-5 sm:block">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-xs font-bold text-muted">
+                <AudioLines size={16} className="text-accent" aria-hidden="true" />
+                A glimpse of your interview
               </div>
-
-              <LoadingButton
-                type="button"
-                className="button-primary w-full"
-                loading={starting}
-                loadingText="Generating your first question…"
-                disabled={activeInterview}
-                onClick={handleStart}
-              >
-                Start adaptive interview <ArrowRight size={17} aria-hidden="true" />
-              </LoadingButton>
-              {starting && <p className="text-center text-xs leading-5 text-muted">IntervAI is preparing a question based on the selected skills. This may take up to 90 seconds.</p>}
+              <span className="rounded-full border border-line px-2.5 py-1 text-[0.68rem] font-semibold text-muted">
+                Sample question
+              </span>
             </div>
-          )}
+            <p className="mt-4 text-sm font-semibold leading-6 text-ink">
+              How would you decide whether retrieval-augmented generation is the right
+              approach for an AI application?
+            </p>
+            <div className="mt-4 flex h-11 items-center gap-1.5" aria-hidden="true">
+              {sampleWave.map((height, index) => (
+                <span
+                  key={`${height}-${index}`}
+                  className="wave-bar"
+                  style={{ height: `${height}%`, animationDelay: `${index * 55}ms` }}
+                />
+              ))}
+              <span className="ml-3 text-xs font-semibold text-muted">Listen. Think. Respond.</span>
+            </div>
+          </div>
         </section>
+
+        <div className="animate-rise space-y-5" style={{ animationDelay: "90ms" }}>
+          {(activeInterview || completedInterview) && (
+            <Alert variant="info">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <span>
+                  {activeInterview
+                    ? "You already have an interview in progress."
+                    : "Your latest interview insights are ready."}
+                </span>
+                <button
+                  type="button"
+                  className="button-secondary min-h-9 shrink-0 px-3 py-1.5 text-xs"
+                  onClick={() => navigate(activeInterview ? "/interview" : "/results")}
+                >
+                  {activeInterview ? "Continue" : "View insights"}
+                  <ArrowRight size={14} aria-hidden="true" />
+                </button>
+              </div>
+            </Alert>
+          )}
+
+          <section className="panel panel-glow p-6 sm:p-8" aria-labelledby="setup-heading">
+            <div className="mb-7 flex items-start gap-4">
+              <span className="grid size-12 shrink-0 place-items-center rounded-2xl border border-brand/25 bg-brand-soft text-brand">
+                {interview.resumeProcessed ? (
+                  <SlidersHorizontal size={21} aria-hidden="true" />
+                ) : (
+                  <Target size={21} aria-hidden="true" />
+                )}
+              </span>
+              <div>
+                <p className="eyebrow mb-1.5">
+                  {interview.resumeProcessed ? "Step 02 · Make it yours" : "Step 01 · Build your profile"}
+                </p>
+                <h2 id="setup-heading" className="text-xl font-black tracking-[-0.04em] text-ink sm:text-2xl">
+                  {interview.resumeProcessed ? "Set up your interview" : "Start with your resume"}
+                </h2>
+                <p className="mt-1.5 text-sm leading-6 text-muted">
+                  {interview.resumeProcessed
+                    ? "Choose what you want to practice and how deep to go."
+                    : "We will find your technical skills and personalize every question."}
+                </p>
+              </div>
+            </div>
+
+            {error && (
+              <div className="mb-5">
+                <Alert onDismiss={() => setError("")}>{error}</Alert>
+              </div>
+            )}
+
+            {!interview.resumeProcessed ? (
+              <ResumeUploader onUpload={handleUpload} loading={uploading} />
+            ) : (
+              <div className="space-y-7">
+                <ProfileReview
+                  resumeData={interview.resumeData}
+                  candidateName={interview.candidateName}
+                  selectedSkills={interview.selectedSkills}
+                  onNameChange={(candidateName) => interview.updateState({ candidateName })}
+                  onSkillsChange={(selectedSkills) => interview.updateState({ selectedSkills })}
+                  onReplaceResume={interview.clearEverything}
+                />
+
+                <div className="border-t border-line/70 pt-6">
+                  <div className="mb-4 flex items-center gap-2">
+                    <SlidersHorizontal size={17} className="text-accent" aria-hidden="true" />
+                    <h3 className="text-sm font-extrabold text-ink">Interview preferences</h3>
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <label className="text-xs font-bold text-muted">
+                      Total questions
+                      <input
+                        className="field mt-2 text-sm"
+                        type="number"
+                        min="1"
+                        max="20"
+                        value={interview.maximumQuestions}
+                        onChange={(event) =>
+                          interview.updateState({
+                            maximumQuestions: Math.min(20, Math.max(1, Number(event.target.value))),
+                          })
+                        }
+                      />
+                      <span className="mt-1.5 block text-[0.7rem] font-normal">Choose between 1 and 20</span>
+                    </label>
+
+                    <label className="text-xs font-bold text-muted">
+                      Questions per skill
+                      <input
+                        className="field mt-2 text-sm"
+                        type="number"
+                        min="1"
+                        max="10"
+                        value={interview.maximumQuestionsPerSkill}
+                        onChange={(event) =>
+                          interview.updateState({
+                            maximumQuestionsPerSkill: Math.min(
+                              10,
+                              Math.max(1, Number(event.target.value)),
+                            ),
+                          })
+                        }
+                      />
+                      <span className="mt-1.5 block text-[0.7rem] font-normal">Choose between 1 and 10</span>
+                    </label>
+                  </div>
+                </div>
+
+                <LoadingButton
+                  type="button"
+                  className="button-primary w-full"
+                  loading={starting}
+                  loadingText="Preparing your first question…"
+                  disabled={activeInterview}
+                  onClick={handleStart}
+                >
+                  Begin my interview <ArrowRight size={17} aria-hidden="true" />
+                </LoadingButton>
+
+                {starting && (
+                  <p className="text-center text-xs leading-5 text-muted">
+                    Your first question is being tailored to the skills you selected.
+                  </p>
+                )}
+              </div>
+            )}
+          </section>
+
+          <p className="flex items-center justify-center gap-2 px-4 text-center text-xs leading-5 text-muted">
+            <LockKeyhole size={14} className="shrink-0 text-accent" aria-hidden="true" />
+            Your resume is sent directly to your configured IntervAI backend.
+          </p>
+        </div>
       </div>
     </div>
   );
